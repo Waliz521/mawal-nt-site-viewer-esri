@@ -4,6 +4,7 @@ import { useArcGISMap } from '../../hooks/useArcGISMap';
 import { createBasemapPicker } from '../../lib/arcgis/basemapPicker';
 import { buildFeatureCollection } from '../../lib/arcgis/layerStyles';
 import {
+  createDataRequestOutlinesLayer,
   createGeoJsonLayer,
   createSiteMarkersLayer,
   revokeAllBlobUrls,
@@ -23,6 +24,7 @@ export default function ArcGISMapView({
   extentBounds = null,
   center = null,
   zoom = null,
+  dataRequestCollection = null,
 }) {
   const [activeBasemapId, setActiveBasemapId] = useState('world-imagery');
   const { containerRef, view, ready } = useArcGISMap({ center, zoom });
@@ -61,11 +63,16 @@ export default function ArcGISMapView({
     if (!ready || !view) return undefined;
 
     const map = view.map;
-    const layerKeys = [layerId, 'site-markers'];
+    const layerKeys = [layerId, 'ntg-data-request-outlines', 'site-markers'];
 
     for (const key of layerKeys) {
       const existing = map.findLayerById(key);
       if (existing) map.remove(existing);
+    }
+
+    if (dataRequestCollection?.features?.length) {
+      const outlineLayer = createDataRequestOutlinesLayer(dataRequestCollection);
+      if (outlineLayer) map.add(outlineLayer);
     }
 
     if (featureCollection.features.length > 0) {
@@ -84,7 +91,16 @@ export default function ArcGISMapView({
     }
 
     return undefined;
-  }, [ready, view, featureCollection, layerId, layers, visibleSites, showSiteMarkers]);
+  }, [
+    ready,
+    view,
+    featureCollection,
+    dataRequestCollection,
+    layerId,
+    layers,
+    visibleSites,
+    showSiteMarkers,
+  ]);
 
   useEffect(() => () => revokeAllBlobUrls(), []);
 

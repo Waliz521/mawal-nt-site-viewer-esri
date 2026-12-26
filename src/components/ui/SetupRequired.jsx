@@ -30,27 +30,51 @@ export default function SetupRequired({ message }) {
   const kind = resolveSetupKind(message);
 
   if (kind === 'env') {
+    const isLocal =
+      typeof window !== 'undefined' &&
+      /localhost|127\.0\.0\.1/.test(window.location.hostname);
+
     return (
       <div className="setup-required">
         <h2>Supabase environment variables missing</h2>
         <p>{message}</p>
-        <ol>
-          <li>
-            Open <strong>Vercel</strong> → this project → <strong>Settings</strong> →{' '}
-            <strong>Environment Variables</strong>
-          </li>
-          <li>
-            Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> (copy from
-            the working Leaflet app: <code>mawal-nt-site-viewer-web</code>)
-          </li>
-          <li>
-            Redeploy, or push a new commit so Vercel rebuilds with the variables baked into the
-            bundle
-          </li>
-        </ol>
+        {isLocal ? (
+          <ol>
+            <li>
+              Open <strong>Supabase Dashboard</strong> → your project → <strong>Project Settings</strong>{' '}
+              → <strong>API</strong>
+            </li>
+            <li>
+              Copy <strong>Project URL</strong> → <code>VITE_SUPABASE_URL</code> and{' '}
+              <strong>anon public</strong> key → <code>VITE_SUPABASE_ANON_KEY</code>
+            </li>
+            <li>
+              Paste into <code>site-viewer-esri-sdk/.env</code> (see <code>.env.example</code>)
+            </li>
+            <li>
+              Stop the dev server and run <code>npm run dev</code> again (Vite reads <code>.env</code>{' '}
+              at startup)
+            </li>
+          </ol>
+        ) : (
+          <ol>
+            <li>
+              Open <strong>Vercel</strong> → this project → <strong>Settings</strong> →{' '}
+              <strong>Environment Variables</strong>
+            </li>
+            <li>
+              Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> (same values
+              as in Supabase → Project Settings → API)
+            </li>
+            <li>
+              Redeploy, or push a new commit so Vercel rebuilds with the variables baked into the
+              bundle
+            </li>
+          </ol>
+        )}
         <p className="setup-note">
-          Vite only exposes variables that exist at build time. If they were added after the last
-          deploy, trigger a redeploy.
+          Vite only exposes variables that exist at build time. Restart the dev server after editing{' '}
+          <code>.env</code>; on Vercel, redeploy after adding variables.
         </p>
         <button type="button" onClick={() => window.location.reload()}>
           Refresh page

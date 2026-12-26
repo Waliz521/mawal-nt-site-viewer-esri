@@ -23,6 +23,7 @@ const DEFAULT_LAYER_VISIBILITY = {
   'nt-boundary': true,
   'indigenous-locations': true,
   'kml-profiles': true,
+  'ntg-data-request-outlines': true,
   'site-markers': true,
 };
 

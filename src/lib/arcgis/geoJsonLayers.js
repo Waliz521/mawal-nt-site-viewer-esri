@@ -23,6 +23,14 @@ const SITE_FIELDS = [
   { name: 'targetKw', type: 'double' },
 ];
 
+const DATA_REQUEST_FIELDS = [
+  { name: 'siteId', type: 'string' },
+  { name: 'siteSlug', type: 'string' },
+  { name: 'siteName', type: 'string' },
+  { name: 'sourceName', type: 'string' },
+  { name: 'bufferM', type: 'integer' },
+];
+
 const MARKER_MIN_SIZE = 9;
 const MARKER_MAX_SIZE = 32;
 const MARKER_SIZE_STEPS = 4;
@@ -119,6 +127,57 @@ export function createGeoJsonLayer(featureCollection, id = 'site-layers', title 
             };
           }),
           defaultSymbol: symbolForLayerType('other'),
+        },
+      },
+      id,
+      featureCollection,
+    ),
+  );
+}
+
+/** NT Government data-request buffer outlines (quote areas — not layout KML). */
+export function createDataRequestOutlinesLayer(
+  featureCollection,
+  id = 'ntg-data-request-outlines',
+  title = 'NTG data request outlines',
+) {
+  if (!featureCollection?.features?.length) return null;
+
+  return new GeoJSONLayer(
+    assignGeoJsonUrl(
+      {
+        id,
+        title,
+        listMode: 'show',
+        legendEnabled: true,
+        popupEnabled: true,
+        outFields: ['*'],
+        fields: DATA_REQUEST_FIELDS,
+        spatialReference: { wkid: 4326 },
+        popupTemplate: {
+          title: '{siteName}',
+          content: [
+            {
+              type: 'fields',
+              fieldInfos: [
+                { fieldName: 'sourceName', label: 'Buffered from' },
+                { fieldName: 'bufferM', label: 'Buffer (m)' },
+              ],
+            },
+            { type: 'text', text: '<a href="/sites/{siteSlug}">Open site profile</a>' },
+          ],
+        },
+        renderer: {
+          type: 'simple',
+          symbol: {
+            type: 'simple-fill',
+            color: [255, 255, 255, 0.04],
+            outline: {
+              color: [255, 255, 255, 0.95],
+              width: 2.5,
+              style: 'dash',
+            },
+          },
         },
       },
       id,

@@ -13,12 +13,14 @@ import { createBasemapPicker } from '../../lib/arcgis/basemapPicker';
 import { addAttributionWidget } from '../../lib/arcgis/mapAttribution';
 import { buildFeatureCollection } from '../../lib/arcgis/layerStyles';
 import {
+  createDataRequestOutlinesLayer,
   createGeoJsonLayer,
   createIndigenousGraphicsLayer,
   createNtBoundaryLayer,
   createSiteMarkersLayer,
   revokeAllBlobUrls,
 } from '../../lib/arcgis/geoJsonLayers';
+import { buildDataRequestOutlinesCollection } from '../../lib/domain/dataRequestOutlines';
 import { boundsForSiteView, boundsFromFeature, extentFromBounds } from '../../lib/domain/geojson';
 import { reportGoToError, toExtent } from '../../lib/arcgis/extent';
 import { NT_CENTER, NT_EXTENT, NT_ZOOM } from '../../lib/arcgis/config';
@@ -46,6 +48,7 @@ const INDIGENOUS_SELECTED_STYLE = {
 
 const OPERATIONAL_LAYER_IDS = [
   'kml-profiles',
+  'ntg-data-request-outlines',
   'site-markers',
   'nt-boundary',
   'indigenous-locations',
@@ -107,6 +110,15 @@ export default function OverviewArcGISMap({
   const featureCollection = useMemo(
     () => buildFeatureCollection(layers, visibleLayerIds),
     [layers, visibleLayerIds],
+  );
+
+  const dataRequestCollection = useMemo(
+    () =>
+      buildDataRequestOutlinesCollection(sites, {
+        visibleSiteIds,
+        siteBatch,
+      }),
+    [sites, visibleSiteIds, siteBatch],
   );
 
   const filterPanel = (
@@ -304,6 +316,13 @@ export default function OverviewArcGISMap({
     );
     if (selectedLayer) map.add(selectedLayer);
 
+    addLayer(
+      createDataRequestOutlinesLayer(
+        dataRequestCollection,
+        'ntg-data-request-outlines',
+        'NTG data request outlines',
+      ),
+    );
     addLayer(createGeoJsonLayer(featureCollection, 'kml-profiles', 'KML profiles'));
     addLayer(createSiteMarkersLayer(sites, layers, visibleSiteIds, 'site-markers'));
 
@@ -314,6 +333,7 @@ export default function OverviewArcGISMap({
   }, [
     ready,
     featureCollection,
+    dataRequestCollection,
     sites,
     layers,
     visibleSiteIds,

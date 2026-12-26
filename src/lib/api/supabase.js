@@ -6,7 +6,7 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 export const SUPABASE_CONFIGURED = Boolean(url && anonKey);
 
 export const MISSING_SUPABASE_ENV_MESSAGE =
-  'Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY on this deployment. In Vercel → Project → Settings → Environment Variables, add both keys (same values as the Leaflet app), then redeploy.';
+  'Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY. Local dev: fill both in site-viewer-esri-sdk/.env (from Supabase → Project Settings → API), then restart npm run dev. Vercel: add the same variables under Project → Settings → Environment Variables and redeploy.';
 
 let client = null;
 

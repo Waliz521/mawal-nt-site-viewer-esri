@@ -6,6 +6,7 @@ import ArcGISMapView from '../../components/map/ArcGISMapView';
 import TrafficLightBadge from '../../components/ui/TrafficLightBadge';
 import { useSiteBatch } from '../../contexts/SiteBatchContext';
 import { fetchSiteBySlug, fetchSiteLayers } from '../../lib/api/supabase';
+import { buildDataRequestOutlinesCollection } from '../../lib/domain/dataRequestOutlines';
 import { boundsFromLayers } from '../../lib/domain/geojson';
 import { LAYER_TYPE_ORDER } from '../../lib/domain/layerTypes';
 import { normalizeSiteBatch, SITE_BATCH_GREENFIELD } from '../../lib/domain/siteBatches';
@@ -53,6 +54,14 @@ export default function SiteDetailPage() {
     const visibleLayers = layers.filter((layer) => visibleLayerIds.has(layer.id));
     return boundsFromLayers(visibleLayers);
   }, [layers, visibleLayerIds]);
+
+  const dataRequestCollection = useMemo(() => {
+    if (!site) return { type: 'FeatureCollection', features: [] };
+    return buildDataRequestOutlinesCollection([site], {
+      visibleSiteIds: new Set([site.id]),
+      siteBatch: site.site_batch,
+    });
+  }, [site]);
 
   function toggleType(type) {
     setVisibleTypes((prev) => {
@@ -112,6 +121,7 @@ export default function SiteDetailPage() {
             extentBounds={mapExtentBounds}
             center={mapCenter}
             zoom={16}
+            dataRequestCollection={dataRequestCollection}
           />
         </div>
 
