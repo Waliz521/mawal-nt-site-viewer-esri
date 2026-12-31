@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import Map from '@arcgis/core/Map';
 import MapView from '@arcgis/core/views/MapView';
 import Expand from '@arcgis/core/widgets/Expand';
@@ -24,6 +25,7 @@ import { buildDataRequestOutlinesCollection } from '../../lib/domain/dataRequest
 import { boundsForSiteView, boundsFromFeature, extentFromBounds } from '../../lib/domain/geojson';
 import { reportGoToError, toExtent } from '../../lib/arcgis/extent';
 import { NT_CENTER, NT_EXTENT, NT_ZOOM } from '../../lib/arcgis/config';
+import { attachOpenSiteProfilePopupHandler } from '../../lib/arcgis/popupActions';
 import MapFiltersWidget from './MapFiltersWidget';
 import MapLayersWidget from './MapLayersWidget';
 import MapAttributionBar from './MapAttributionBar';
@@ -97,6 +99,7 @@ export default function OverviewArcGISMap({
   const [layersHost, setLayersHost] = useState(null);
   const [activeBasemapId, setActiveBasemapId] = useState('world-imagery');
   const [ready, setReady] = useState(false);
+  const navigate = useNavigate();
 
   // Read at layer-creation time so a visibility change alone never rebuilds layers.
   const layerVisibilityRef = useRef(layerVisibility);
@@ -283,6 +286,15 @@ export default function OverviewArcGISMap({
       revokeAllBlobUrls();
     };
   }, []);
+
+  useEffect(() => {
+    if (!ready || !viewRef.current) return undefined;
+
+    const view = viewRef.current;
+    return attachOpenSiteProfilePopupHandler(view, (slug) => {
+      navigate(`/sites/${slug}`);
+    });
+  }, [ready, navigate]);
 
   useEffect(() => {
     if (!ready || !viewRef.current) return undefined;
