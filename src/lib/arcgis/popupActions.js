@@ -9,9 +9,24 @@ export function siteProfilePath(slug) {
   return `${prefix}/sites/${encodeURIComponent(slug)}`;
 }
 
+export function siteProfileUrl(slug) {
+  return new URL(siteProfilePath(slug), globalThis.location.origin).href;
+}
+
+/** Synthetic <a target="_blank"> — reliable when global open is blocked or undefined. */
+export function openUrlInNewTab(url) {
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+}
+
 export function openSiteProfileInNewTab(slug) {
-  const url = new URL(siteProfilePath(slug), window.location.origin).href;
-  window.open(url, '_blank', 'noopener,noreferrer');
+  openUrlInNewTab(siteProfileUrl(slug));
 }
 
 export function openSiteProfilePopupLinkContent() {
