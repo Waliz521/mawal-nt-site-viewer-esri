@@ -19,11 +19,14 @@ export function slugFromPopupFeature(feature) {
 
 /** Navigate to `/sites/:slug` when the user clicks the popup action button. */
 export function attachOpenSiteProfilePopupHandler(view, onOpenSlug) {
-  return reactiveUtils.on(() => view.popup, 'trigger-action', (event) => {
+  const handle = reactiveUtils.on(() => view.popup, 'trigger-action', (event) => {
     if (event.action.id !== OPEN_SITE_PROFILE_ACTION_ID) return;
     const slug = slugFromPopupFeature(view.popup.selectedFeature);
     if (!slug) return;
     view.popup.close();
     onOpenSlug(slug);
   });
+
+  // ArcGIS returns a handle object; React effect cleanup must be a function.
+  return () => handle.remove();
 }
