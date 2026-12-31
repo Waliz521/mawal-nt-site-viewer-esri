@@ -1,32 +1,89 @@
-import * as reactiveUtils from '@arcgis/core/core/reactiveUtils';
+import { namesMatch } from '../domain/slugify';
 
-/** Popup action id — ArcGIS does not substitute `{slug}` inside HTML `<a href>` text. */
-export const OPEN_SITE_PROFILE_ACTION_ID = 'open-site-profile';
+/** Plain HTML link in popup content — handled via capture-phase click on the map view. */
+export const OPEN_SITE_PROFILE_LINK_CLASS = 'mawal-open-site-profile-link';
 
-export function openSiteProfilePopupAction() {
+export function siteProfilePath(slug) {
+  const base = import.meta.env.BASE_URL ?? '/';
+  const prefix = base.endsWith('/') ? base.slice(0, -1) : base;
+  return `${prefix}/sites/${encodeURIComponent(slug)}`;
+}
+
+export function openSiteProfileInNewTab(slug) {
+  const url = new URL(siteProfilePath(slug), window.location.origin).href;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+export function openSiteProfilePopupLinkContent() {
   return {
-    id: OPEN_SITE_PROFILE_ACTION_ID,
-    title: 'Open site profile',
-    className: 'esri-icon-launch',
+    type: 'text',
+    text: `<p class="mawal-popup-profile-cta"><a href="#" class="${OPEN_SITE_PROFILE_LINK_CLASS}">Open site profile</a></p>`,
   };
 }
 
 export function slugFromPopupFeature(feature) {
   if (!feature) return null;
   const attrs = feature.attributes ?? {};
-  return attrs.slug ?? attrs.siteSlug ?? null;
+  const slug = attrs.slug ?? attrs.siteSlug;
+  if (slug) return String(slug);
+  return null;
 }
 
-/** Navigate to `/sites/:slug` when the user clicks the popup action button. */
-export function attachOpenSiteProfilePopupHandler(view, onOpenSlug) {
-  const handle = reactiveUtils.on(() => view.popup, 'trigger-action', (event) => {
-    if (event.action.id !== OPEN_SITE_PROFILE_ACTION_ID) return;
-    const slug = slugFromPopupFeature(view.popup.selectedFeature);
-    if (!slug) return;
-    view.popup.close();
-    onOpenSlug(slug);
-  });
+export function resolveSiteSlugFromPopup(view, sites = []) {
+  const popup = view?.popup;
+  if (!popup) return null;
 
-  // ArcGIS returns a handle object; React effect cleanup must be a function.
-  return () => handle.remove();
+  const fromSelected = slugFromPopupFeature(popup.selectedFeature);
+  if (fromSelected) return fromSelected;
+
+  const features = popup.features ?? [];
+  const idx = popup.selectedFeatureIndex ?? 0;
+  const fromList = slugFromPopupFeature(features[idx]);
+  if (fromList) return fromList;
+
+  for (const feature of features) {
+    const slug = slugFromPopupFeature(feature);
+    if (slug) return slug;
+  }
+
+  const title = popup.title;
+  if (title && sites.length > 0) {
+    const site = sites.find((row) => namesMatch(row.name, title));
+    if (site?.slug) return site.slug;
+  }
+
+  return null;
+}
+
+function isOpenSiteProfileLinkClick(event) {
+  return event.composedPath().some(
+    (node) =>
+      node instanceof HTMLElement && node.classList?.contains(OPEN_SITE_PROFILE_LINK_CLASS),
+  );
+}
+
+/** Navigate to `/sites/:slug` when the user clicks the popup content link. */
+export function attachOpenSiteProfilePopupHandler(view, onOpenSlug, { sites = [] } = {}) {
+  const onCaptureClick = (event) => {
+    if (!isOpenSiteProfileLinkClick(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    const slug = resolveSiteSlugFromPopup(view, sites);
+    if (!slug) {
+      console.warn('[map popup] Open site profile: could not resolve site slug');
+      return;
+    }
+    view.popup?.close();
+    onOpenSlug(slug);
+  };
+
+  const container = view.container;
+  if (container) {
+    container.addEventListener('click', onCaptureClick, true);
+  }
+
+  return () => {
+    container?.removeEventListener('click', onCaptureClick, true);
+  };
 }

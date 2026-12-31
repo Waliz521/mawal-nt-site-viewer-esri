@@ -3,7 +3,7 @@ import { symbolForLayerType } from './layerStyles';
 import { TRAFFIC_LIGHT_COLORS } from '../domain/trafficLight';
 import { siteCentroid } from '../domain/geojson';
 import { NT_BOUNDARY_URL } from '../domain/boundaries';
-import { openSiteProfilePopupAction } from './popupActions';
+import { openSiteProfilePopupLinkContent } from './popupActions';
 
 const blobUrlCache = new Map();
 
@@ -103,7 +103,6 @@ export function createGeoJsonLayer(featureCollection, id = 'site-layers', title 
         spatialReference: { wkid: 4326 },
         popupTemplate: {
           title: '{layerName}',
-          actions: [openSiteProfilePopupAction()],
           content: [
             {
               type: 'fields',
@@ -116,6 +115,7 @@ export function createGeoJsonLayer(featureCollection, id = 'site-layers', title 
                 },
               ],
             },
+            openSiteProfilePopupLinkContent(),
           ],
         },
         renderer: {
@@ -158,7 +158,6 @@ export function createDataRequestOutlinesLayer(
         spatialReference: { wkid: 4326 },
         popupTemplate: {
           title: '{siteName}',
-          actions: [openSiteProfilePopupAction()],
           content: [
             {
               type: 'fields',
@@ -167,6 +166,7 @@ export function createDataRequestOutlinesLayer(
                 { fieldName: 'bufferM', label: 'Buffer (m)' },
               ],
             },
+            openSiteProfilePopupLinkContent(),
           ],
         },
         renderer: {
@@ -304,7 +304,6 @@ export function createSiteMarkersLayer(sites, layers, visibleSiteIds, id = 'site
         spatialReference: { wkid: 4326 },
         popupTemplate: {
           title: '{name}',
-          actions: [openSiteProfilePopupAction()],
           content: [
             {
               type: 'fields',
@@ -317,6 +316,7 @@ export function createSiteMarkersLayer(sites, layers, visibleSiteIds, id = 'site
                 },
               ],
             },
+            openSiteProfilePopupLinkContent(),
           ],
         },
         renderer: {

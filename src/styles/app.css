@@ -796,6 +796,23 @@ arcgis-map > div {
   border-radius: 4px;
 }
 
+.mawal-popup-profile-cta {
+  margin: 0.65rem 0 0;
+}
+
+.mawal-open-site-profile-link {
+  display: inline-block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #0d9488;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.mawal-open-site-profile-link:hover {
+  color: #0f766e;
+}
+
 .status-map-legend {
   position: absolute;
   left: 12px;
