@@ -2,7 +2,7 @@
   "name": "site-viewer-esri-sdk",
   "private": true,
   "version": "0.1.0",
-  "description": "Mawal NT Site Viewer — ArcGIS Maps SDK edition (same Supabase backend as site-viewer)",
+  "description": "NT community power-station site map viewer",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@arcgis/core": "4.32.8",
+    "@arcgis/core": "^4.34.8",
     "@supabase/supabase-js": "^2.49.1",
     "luxon": "~3.5.0",
     "react": "^19.0.0",
