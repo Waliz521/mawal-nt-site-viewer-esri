@@ -120,9 +120,11 @@ export default function ArcGISMapView({
 
   return (
     <div className={className}>
-      <div ref={containerRef} className="arcgis-map-container" />
-      {!ready ? <div className="arcgis-map-loading">Loading map…</div> : null}
-      <MapAttributionBar basemapId={activeBasemapId} />
+      <div className="arcgis-map-stage">
+        <div ref={containerRef} className="arcgis-map-container" />
+        {!ready ? <div className="arcgis-map-loading">Loading map…</div> : null}
+        <MapAttributionBar basemapId={activeBasemapId} />
+      </div>
     </div>
   );
 }

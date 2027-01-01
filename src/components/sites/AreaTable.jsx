@@ -1,28 +1,17 @@
-import { layerTypeLabel, LAYER_TYPE_ORDER } from '../../lib/domain/layerTypes';
+import { layerTypeLabel } from '../../lib/domain/layerTypes';
 import { formatAreaHa, formatAreaM2 } from '../../lib/domain/format';
+import LayerPatch from '../ui/LayerPatch';
+import PanelSection from '../ui/PanelSection';
 
-export default function AreaTable({ layers, visibleTypes, onToggleType }) {
-  const grouped = LAYER_TYPE_ORDER.filter((type) => layers.some((l) => l.layer_type === type));
-
+export default function AreaTable({ layers, visibleTypes }) {
   return (
-    <section className="panel area-panel">
-      <h2>Polygon areas</h2>
+    <PanelSection
+      className="area-panel"
+      title="Polygon inventory"
+      subtitle="Each KML placemark. Toggle visibility from Area by layer type."
+    >
 
-      <div className="layer-toggles">
-        {grouped.map((type) => {
-          const sample = layers.find((l) => l.layer_type === type);
-          const checked = visibleTypes.has(type);
-          return (
-            <label key={type} className="layer-toggle">
-              <input type="checkbox" checked={checked} onChange={() => onToggleType(type)} />
-              <span className="swatch" style={{ background: sample?.color_hex ?? '#999' }} />
-              <span>{layerTypeLabel(type)}</span>
-            </label>
-          );
-        })}
-      </div>
-
-      <div className="table-wrap">
+      <div className="table-wrap table-wrap--scroll">
         <table>
           <thead>
             <tr>
@@ -36,7 +25,7 @@ export default function AreaTable({ layers, visibleTypes, onToggleType }) {
             {layers.map((layer) => (
               <tr key={layer.id} className={visibleTypes.has(layer.layer_type) ? '' : 'row-muted'}>
                 <td>
-                  <span className="swatch inline" style={{ background: layer.color_hex }} />
+                  <LayerPatch type={layer.layer_type} color={layer.color_hex} />
                   {layer.layer_name}
                 </td>
                 <td>{layerTypeLabel(layer.layer_type)}</td>
@@ -47,6 +36,6 @@ export default function AreaTable({ layers, visibleTypes, onToggleType }) {
           </tbody>
         </table>
       </div>
-    </section>
+    </PanelSection>
   );
 }

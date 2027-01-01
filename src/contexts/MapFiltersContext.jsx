@@ -38,7 +38,7 @@ function computeVisibleLayerIds(layers, visibleSiteIds, visibleTypes) {
 export function MapFiltersProvider({ children }) {
   const location = useLocation();
   const isMapPage = location.pathname === '/map';
-  const { siteBatch, setBatchCounts } = useSiteBatch();
+  const { siteBatch, setBatchCounts, allSites: catalogSites } = useSiteBatch();
 
   const [allSites, setAllSites] = useState([]);
   const [layers, setLayers] = useState([]);
@@ -71,7 +71,9 @@ export function MapFiltersProvider({ children }) {
     setLoading(true);
     setError(null);
 
-    Promise.all([fetchSites(), fetchAllLayers(), fetchIndigenousLocationsGeoJson()])
+    const sitesPromise = catalogSites.length > 0 ? Promise.resolve(catalogSites) : fetchSites();
+
+    Promise.all([sitesPromise, fetchAllLayers(), fetchIndigenousLocationsGeoJson()])
       .then(([siteRows, layerRows, indigenousData]) => {
         if (cancelled) return;
         setAllSites(siteRows);
@@ -97,7 +99,7 @@ export function MapFiltersProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, [isMapPage]);
+  }, [isMapPage, catalogSites]);
 
   useEffect(() => {
     if (!loaded) return;

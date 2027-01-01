@@ -1,3 +1,5 @@
+import { layerTypeLabel, normalizeLayerType } from '../domain/layerTypes';
+
 export function zIndexForType(type) {
   const order = {
     fence: 1,
@@ -21,12 +23,14 @@ export function buildFeatureCollection(layers, visibleLayerIds) {
     .sort((a, b) => zIndexForType(a.layer_type) - zIndexForType(b.layer_type))
     .map((layer) => {
       const feature = layer.geometry_geojson;
+      const layerType = normalizeLayerType(layer.layer_type);
       return {
         type: 'Feature',
         geometry: feature.geometry ?? feature,
         properties: {
           layerId: layer.id,
-          layerType: layer.layer_type,
+          layerType,
+          layerTypeLabel: layerTypeLabel(layerType),
           layerName: layer.layer_name,
           colorHex: layer.color_hex,
           areaM2: layer.area_m2 ?? null,

@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import AreaTable from '../../components/sites/AreaTable';
-import SiteMetadata, { AreaTotals } from '../../components/sites/SiteMetadata';
+import SiteAreaByTypeChart from '../../components/sites/SiteAreaByTypeChart';
+import SiteFootprintCheck from '../../components/sites/SiteFootprintCheck';
+import SiteMetadata from '../../components/sites/SiteMetadata';
+import SiteProfileHero from '../../components/sites/SiteProfileHero';
 import ArcGISMapView from '../../components/map/ArcGISMapView';
 import TrafficLightBadge from '../../components/ui/TrafficLightBadge';
 import { useSiteBatch } from '../../contexts/SiteBatchContext';
@@ -90,9 +93,11 @@ export default function SiteDetailPage() {
   return (
     <div className="detail-page">
       <div className="detail-header">
-        <Link to="/" className="back-link">
-          ← {isGreenfield ? 'Greenfield sites' : 'Existing solar sites'}
-        </Link>
+        <nav className="detail-breadcrumb" aria-label="Breadcrumb">
+          <Link to="/">Sites</Link>
+          <span aria-hidden="true">/</span>
+          <span>{isGreenfield ? 'Greenfield' : 'Existing solar'}</span>
+        </nav>
         <div className="detail-title">
           <div>
             <span className="site-number">
@@ -108,8 +113,10 @@ export default function SiteDetailPage() {
         </div>
       </div>
 
-      <div className="detail-grid">
-        <div className="detail-map-wrap">
+      <SiteProfileHero site={site} layers={layers} />
+
+      <div className="detail-layout-a">
+        <div className="detail-map-band">
           <ArcGISMapView
             className="arcgis-map arcgis-map-detail"
             sites={[site]}
@@ -125,10 +132,15 @@ export default function SiteDetailPage() {
           />
         </div>
 
-        <div className="detail-panels">
-          <SiteMetadata site={site} />
-          <AreaTotals layers={layers} />
-          <AreaTable layers={layers} visibleTypes={visibleTypes} onToggleType={toggleType} />
+        <div className="detail-quad">
+          <SiteFootprintCheck site={site} layers={layers} />
+          <SiteAreaByTypeChart
+            layers={layers}
+            visibleTypes={visibleTypes}
+            onToggleType={toggleType}
+          />
+          <SiteMetadata site={site} layers={layers} />
+          <AreaTable layers={layers} visibleTypes={visibleTypes} />
         </div>
       </div>
     </div>

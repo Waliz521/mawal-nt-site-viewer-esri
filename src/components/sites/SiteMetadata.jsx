@@ -1,18 +1,55 @@
-import { formatAreaHa, formatAreaM2, formatKwh, formatKw } from '../../lib/domain/format';
-import TrafficLightBadge from '../ui/TrafficLightBadge';
+import { DateTime } from 'luxon';
+import { formatAreaM2 } from '../../lib/domain/format';
+import { computeSiteFootprintMetrics } from '../../lib/domain/siteFootprint';
+import {
+  normalizeSiteBatch,
+  SITE_BATCH_GREENFIELD,
+  siteBatchLabel,
+} from '../../lib/domain/siteBatches';
+import PanelSection from '../ui/PanelSection';
 
-export default function SiteMetadata({ site }) {
+function formatUpdatedAt(iso) {
+  if (!iso) return null;
+  const dt = DateTime.fromISO(iso, { zone: 'utc' });
+  if (!dt.isValid) return null;
+  return dt.toLocal().toFormat('d MMM yyyy');
+}
+
+/** Additional solar required relative to existing (same site list numbers). */
+function formatSolarExpansion(existingKw, additionalKw) {
+  const existing = Number(existingKw) || 0;
+  const additional = Number(additionalKw) || 0;
+  if (additional <= 0) return '—';
+  if (existing <= 0) return 'New build';
+  const multiple = additional / existing;
+  return `${multiple.toLocaleString('en-AU', { maximumFractionDigits: 1 })}×`;
+}
+
+export default function SiteMetadata({ site, layers = [] }) {
+  const metrics = computeSiteFootprintMetrics(site, layers);
+  const totalDigitisedM2 = layers.reduce((sum, layer) => sum + Number(layer.area_m2 || 0), 0);
+  const isGreenfield = normalizeSiteBatch(site.site_batch) === SITE_BATCH_GREENFIELD;
+  const updatedLabel = formatUpdatedAt(site.updated_at);
+  const solarExpansion = formatSolarExpansion(site.existing_solar_kw, site.additional_solar_kwac);
+
   return (
-    <section className="panel metadata-panel">
-      <div className="panel-header">
-        <h2>Site metadata</h2>
-        <TrafficLightBadge rating={site.traffic_light} />
-      </div>
-
+    <PanelSection
+      className="metadata-panel"
+      title="Site details"
+      subtitle="Project identity, location, and what is on the KML map for this community."
+    >
       <dl className="metadata-grid">
         <div>
           <dt>Community</dt>
           <dd>{site.name}</dd>
+        </div>
+        <div>
+          <dt>{isGreenfield ? 'Greenfield list' : 'Site list'} no.</dt>
+          <dd>{site.site_number ?? '—'}</dd>
+        </div>
+        <div>
+          <dt>Programme</dt>
+          <dd>{siteBatchLabel(site.site_batch)}</dd>
         </div>
         <div>
           <dt>Region</dt>
@@ -23,43 +60,52 @@ export default function SiteMetadata({ site }) {
           <dd>{site.land_council ?? '—'}</dd>
         </div>
         <div>
-          <dt>Coordinates</dt>
-          <dd>
+          <dt>Project folder</dt>
+          <dd className="metadata-mono" title={site.folder_name}>
+            {site.folder_name ?? '—'}
+          </dd>
+        </div>
+        <div>
+          <dt>Coordinates (WGS84)</dt>
+          <dd className="metadata-coords">
             {site.lat != null && site.lng != null
               ? `${site.lat.toFixed(6)}, ${site.lng.toFixed(6)}`
               : '—'}
           </dd>
         </div>
         <div>
-          <dt>Existing solar</dt>
-          <dd>{formatKw(site.existing_solar_kw)}</dd>
-        </div>
-        <div>
-          <dt>Target solar (kWac)</dt>
-          <dd>{formatKw(site.target_solar_kwac)}</dd>
-        </div>
-        <div>
-          <dt>Additional solar required</dt>
-          <dd>{formatKw(site.additional_solar_kwac)}</dd>
-        </div>
-        <div>
-          <dt>Existing BESS</dt>
-          <dd>{formatKwh(site.existing_bess_kwh)}</dd>
-        </div>
-        <div>
-          <dt>Target BESS</dt>
-          <dd>{formatKwh(site.target_bess_kwh)}</dd>
-        </div>
-        <div>
-          <dt>Additional BESS required</dt>
-          <dd>{formatKwh(site.additional_bess_kwh)}</dd>
+          <dt>Profile updated</dt>
+          <dd>{updatedLabel ?? '—'}</dd>
         </div>
         {site.imagery_date ? (
+          <>
+            <div>
+              <dt>GE imagery date</dt>
+              <dd>{site.imagery_date}</dd>
+            </div>
+            <div>
+              <dt>Digitised polygons</dt>
+              <dd>{layers.length > 0 ? layers.length : '—'}</dd>
+            </div>
+          </>
+        ) : (
           <div>
-            <dt>GE imagery date</dt>
-            <dd>{site.imagery_date}</dd>
+            <dt>Digitised polygons</dt>
+            <dd>{layers.length > 0 ? layers.length : '—'}</dd>
           </div>
-        ) : null}
+        )}
+        <div>
+          <dt>Solar uplift</dt>
+          <dd title="Additional kWac ÷ existing kW">{solarExpansion}</dd>
+        </div>
+        <div>
+          <dt>Compound fence (KML)</dt>
+          <dd>{metrics.fenceM2 > 0 ? formatAreaM2(metrics.fenceM2) : '—'}</dd>
+        </div>
+        <div className={site.imagery_date ? 'metadata-span-2' : ''}>
+          <dt>Total digitised area</dt>
+          <dd>{totalDigitisedM2 > 0 ? formatAreaM2(totalDigitisedM2) : '—'}</dd>
+        </div>
       </dl>
 
       {site.notes ? (
@@ -68,36 +114,6 @@ export default function SiteMetadata({ site }) {
           <p>{site.notes}</p>
         </div>
       ) : null}
-
-      <div className="formula-hint">
-        <strong>Reference formulas</strong>
-        <p>Additional solar area = kWac × 7 m²</p>
-        <p>BESS footprint = (kWh ÷ 1000) × 150 m²</p>
-      </div>
-    </section>
-  );
-}
-
-export function AreaTotals({ layers }) {
-  const byType = layers.reduce((acc, layer) => {
-    acc[layer.layer_type] = (acc[layer.layer_type] ?? 0) + Number(layer.area_m2);
-    return acc;
-  }, {});
-
-  const entries = Object.entries(byType).sort((a, b) => b[1] - a[1]);
-  if (entries.length === 0) return null;
-
-  return (
-    <section className="panel totals-panel">
-      <h2>Area totals by type</h2>
-      <ul className="totals-list">
-        {entries.map(([type, total]) => (
-          <li key={type}>
-            <span>{type.replace(/_/g, ' ')}</span>
-            <span>{formatAreaM2(total)}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    </PanelSection>
   );
 }

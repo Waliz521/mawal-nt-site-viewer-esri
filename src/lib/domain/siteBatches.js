@@ -20,6 +20,11 @@ export function normalizeSiteBatch(value) {
   return value === SITE_BATCH_GREENFIELD ? SITE_BATCH_GREENFIELD : SITE_BATCH_EXISTING;
 }
 
+export function siteBatchLabel(value) {
+  const batch = normalizeSiteBatch(value);
+  return SITE_BATCH_OPTIONS.find((option) => option.id === batch)?.label ?? 'Existing solar';
+}
+
 export function readStoredSiteBatch() {
   try {
     return normalizeSiteBatch(localStorage.getItem(STORAGE_KEY));

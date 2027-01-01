@@ -1,34 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import SiteCard from '../../components/sites/SiteCard';
-import SetupRequired from '../../components/ui/SetupRequired';
 import { useSiteBatch } from '../../contexts/SiteBatchContext';
-import { fetchSites } from '../../lib/api/supabase';
 import { siteMatchesQuery } from '../../lib/domain/search';
-import {
-  countSitesByBatch,
-  filterSitesByBatch,
-  SITE_BATCH_GREENFIELD,
-} from '../../lib/domain/siteBatches';
+import { filterSitesByBatch, SITE_BATCH_GREENFIELD } from '../../lib/domain/siteBatches';
 
 export default function HomePage() {
-  const { siteBatch, setBatchCounts } = useSiteBatch();
-  const [sites, setSites] = useState([]);
+  const { siteBatch, allSites: sites, sitesLoaded } = useSiteBatch();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('ALL');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    fetchSites()
-      .then(setSites)
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
-
-  useEffect(() => {
-    if (sites.length === 0) return;
-    setBatchCounts(countSitesByBatch(sites));
-  }, [sites, setBatchCounts]);
+  const loading = !sitesLoaded;
 
   useEffect(() => {
     setFilter('ALL');
@@ -66,9 +46,6 @@ export default function HomePage() {
   const isGreenfield = siteBatch === SITE_BATCH_GREENFIELD;
 
   if (loading) return <div className="state-msg">Loading sites…</div>;
-  if (error) {
-    return <SetupRequired message={error} />;
-  }
 
   const showFilterHint =
     query.trim() && filtered.length === 0 && queryMatchesIgnoringFilter > 0 && filter !== 'ALL';
@@ -81,6 +58,9 @@ export default function HomePage() {
           {counts.total} sites with KML profiles · {counts.green} green · {counts.amber} amber ·{' '}
           {counts.red} red
           {isGreenfield ? ' · diesel-only greenfield batch' : ' · existing solar tranche'}
+        </p>
+        <p className="hero-methodology">
+          Basemap imagery may differ from GIS analysis imagery. KML digitised in Google Earth Pro.
         </p>
       </section>
 

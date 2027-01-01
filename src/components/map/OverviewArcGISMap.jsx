@@ -400,11 +400,13 @@ export default function OverviewArcGISMap({
 
   return (
     <div className="arcgis-map arcgis-map-full">
-      <div ref={containerRef} className="arcgis-map-container" />
-      {!ready ? <div className="arcgis-map-loading">Loading map…</div> : null}
-      <MapAttributionBar basemapId={activeBasemapId} />
-      {filtersHost ? createPortal(filterPanel, filtersHost) : null}
-      {layersHost ? createPortal(layersPanel, layersHost) : null}
+      <div className="arcgis-map-stage">
+        <div ref={containerRef} className="arcgis-map-container" />
+        {!ready ? <div className="arcgis-map-loading">Loading map…</div> : null}
+        <MapAttributionBar basemapId={activeBasemapId} />
+        {filtersHost ? createPortal(filterPanel, filtersHost) : null}
+        {layersHost ? createPortal(layersPanel, layersHost) : null}
+      </div>
     </div>
   );
 }

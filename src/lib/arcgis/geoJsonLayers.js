@@ -1,6 +1,11 @@
 import GeoJSONLayer from '@arcgis/core/layers/GeoJSONLayer';
 import { symbolForLayerType } from './layerStyles';
-import { TRAFFIC_LIGHT_COLORS } from '../domain/trafficLight';
+import {
+  normalizeTrafficLightRating,
+  TRAFFIC_LIGHT_COLORS,
+  trafficLightLabel,
+} from '../domain/trafficLight';
+import { LAYER_TYPE_ORDER, layerTypeLabel, normalizeLayerType } from '../domain/layerTypes';
 import { siteCentroid } from '../domain/geojson';
 import { NT_BOUNDARY_URL } from '../domain/boundaries';
 import { openSiteProfilePopupLinkContent } from './popupActions';
@@ -10,6 +15,7 @@ const blobUrlCache = new Map();
 const KML_FIELDS = [
   { name: 'layerId', type: 'string' },
   { name: 'layerType', type: 'string' },
+  { name: 'layerTypeLabel', type: 'string' },
   { name: 'layerName', type: 'string' },
   { name: 'siteName', type: 'string' },
   { name: 'siteSlug', type: 'string' },
@@ -21,6 +27,7 @@ const SITE_FIELDS = [
   { name: 'name', type: 'string' },
   { name: 'slug', type: 'string' },
   { name: 'trafficLight', type: 'string' },
+  { name: 'ratingLabel', type: 'string' },
   { name: 'targetKw', type: 'double' },
 ];
 
@@ -54,7 +61,7 @@ function targetKwSizeStops(values) {
     return {
       value,
       size: MARKER_MIN_SIZE + (MARKER_MAX_SIZE - MARKER_MIN_SIZE) * Math.sqrt(ratio),
-      label: index === 0 || index === MARKER_SIZE_STEPS ? `${Math.round(value)} kWac` : undefined,
+      label: `${Math.round(value)} kWac`,
     };
   });
 }
@@ -86,9 +93,10 @@ function assignGeoJsonUrl(config, id, geojsonOrUrl) {
 export function createGeoJsonLayer(featureCollection, id = 'site-layers', title = 'KML profiles') {
   if (!featureCollection.features.length) return null;
 
-  const uniqueTypes = [
-    ...new Set(featureCollection.features.map((f) => f.properties?.layerType ?? 'other')),
-  ];
+  const typesPresent = new Set(
+    featureCollection.features.map((f) => normalizeLayerType(f.properties?.layerType)),
+  );
+  const uniqueTypes = LAYER_TYPE_ORDER.filter((type) => typesPresent.has(type));
 
   return new GeoJSONLayer(
     assignGeoJsonUrl(
@@ -108,6 +116,7 @@ export function createGeoJsonLayer(featureCollection, id = 'site-layers', title 
               type: 'fields',
               fieldInfos: [
                 { fieldName: 'siteName', label: 'Community' },
+                { fieldName: 'layerTypeLabel', label: 'Layer type' },
                 {
                   fieldName: 'areaM2',
                   label: 'Area (m²)',
@@ -122,13 +131,15 @@ export function createGeoJsonLayer(featureCollection, id = 'site-layers', title 
           type: 'unique-value',
           field: 'layerType',
           uniqueValueInfos: uniqueTypes.map((type) => {
-            const sample = featureCollection.features.find((f) => f.properties?.layerType === type);
+            const sample = featureCollection.features.find(
+              (f) => normalizeLayerType(f.properties?.layerType) === type,
+            );
             return {
               value: type,
+              label: layerTypeLabel(type),
               symbol: symbolForLayerType(type, sample?.properties?.colorHex),
             };
           }),
-          defaultSymbol: symbolForLayerType('other'),
         },
       },
       id,
@@ -270,7 +281,7 @@ export function createSiteMarkersLayer(sites, layers, visibleSiteIds, id = 'site
       const coords = siteCentroid(site, layersBySite[site.id] ?? []);
       if (!coords) return null;
 
-      const rating = site.traffic_light ?? 'UNKNOWN';
+      const rating = normalizeTrafficLightRating(site.traffic_light);
       return {
         type: 'Feature',
         geometry: { type: 'Point', coordinates: coords },
@@ -279,6 +290,7 @@ export function createSiteMarkersLayer(sites, layers, visibleSiteIds, id = 'site
           name: site.name,
           slug: site.slug,
           trafficLight: rating,
+          ratingLabel: trafficLightLabel(site.traffic_light),
           targetKw: Number(site.target_solar_kwac) || 0,
         },
       };
@@ -288,7 +300,9 @@ export function createSiteMarkersLayer(sites, layers, visibleSiteIds, id = 'site
   if (!features.length) return null;
 
   const featureCollection = { type: 'FeatureCollection', features };
-  const ratings = [...new Set(features.map((f) => f.properties.trafficLight))];
+  const ratingsInData = new Set(features.map((f) => f.properties.trafficLight));
+  const ratingOrder = ['GREEN', 'AMBER', 'RED', 'NOT_RATED'];
+  const ratings = ratingOrder.filter((rating) => ratingsInData.has(rating));
   const sizeStops = targetKwSizeStops(features.map((f) => f.properties.targetKw));
 
   return new GeoJSONLayer(
@@ -308,7 +322,7 @@ export function createSiteMarkersLayer(sites, layers, visibleSiteIds, id = 'site
             {
               type: 'fields',
               fieldInfos: [
-                { fieldName: 'trafficLight', label: 'Rating' },
+                { fieldName: 'ratingLabel', label: 'Rating' },
                 {
                   fieldName: 'targetKw',
                   label: 'Target solar (kWac)',
@@ -323,10 +337,10 @@ export function createSiteMarkersLayer(sites, layers, visibleSiteIds, id = 'site
           type: 'unique-value',
           field: 'trafficLight',
           uniqueValueInfos: ratings.map((rating) => {
-            const colors = TRAFFIC_LIGHT_COLORS[rating] ?? { fill: '#64748b', stroke: '#334155' };
+            const colors = TRAFFIC_LIGHT_COLORS[rating];
             return {
               value: rating,
-              label: colors.label ?? rating,
+              label: colors.label,
               symbol: {
                 type: 'simple-marker',
                 color: hexToRgba(colors.fill, 0.92),
@@ -335,12 +349,6 @@ export function createSiteMarkersLayer(sites, layers, visibleSiteIds, id = 'site
               },
             };
           }),
-          defaultSymbol: {
-            type: 'simple-marker',
-            color: [100, 116, 139, 0.92],
-            size: MARKER_MIN_SIZE,
-            outline: { color: [51, 65, 85], width: 1.5 },
-          },
           visualVariables: sizeStops
             ? [
                 {

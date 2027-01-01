@@ -1,11 +1,17 @@
-import { TRAFFIC_LIGHT_BADGE_STYLES } from '../../lib/domain/trafficLight';
+import {
+  normalizeTrafficLightRating,
+  trafficLightLabel,
+  TRAFFIC_LIGHT_BADGE_STYLES,
+} from '../../lib/domain/trafficLight';
 
 export default function TrafficLightBadge({ rating, large = false }) {
-  if (!rating) {
-    return <span className={`badge badge-muted ${large ? 'badge-lg' : ''}`}>N/A</span>;
-  }
-
-  const style = TRAFFIC_LIGHT_BADGE_STYLES[rating] ?? TRAFFIC_LIGHT_BADGE_STYLES.GREEN;
+  const key = normalizeTrafficLightRating(rating);
+  const style =
+    TRAFFIC_LIGHT_BADGE_STYLES[key] ?? {
+      bg: '#f1f5f9',
+      text: '#475569',
+      border: '#e2e8f0',
+    };
 
   return (
     <span
@@ -16,7 +22,7 @@ export default function TrafficLightBadge({ rating, large = false }) {
         borderColor: style.border,
       }}
     >
-      {rating}
+      {key === 'NOT_RATED' ? trafficLightLabel(rating) : key}
     </span>
   );
 }

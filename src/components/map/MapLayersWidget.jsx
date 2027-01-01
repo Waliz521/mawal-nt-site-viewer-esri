@@ -1,4 +1,5 @@
 import { layerTypeLabel, LAYER_TYPE_ORDER } from '../../lib/domain/layerTypes';
+import LayerPatch from '../ui/LayerPatch';
 
 function typeVisibility(type, layers, visibleSiteIds, visibleTypes) {
   if (!visibleTypes.has(type)) return 'none';
@@ -69,7 +70,7 @@ export default function MapLayersWidget({
                     if (checked !== isOn) toggleType(type);
                   }}
                 />
-                <span className="swatch" style={{ background: sample?.color_hex ?? '#999' }} />
+                <LayerPatch type={type} color={sample?.color_hex ?? '#999'} />
                 <span className="map-layers-name">{layerTypeLabel(type)}</span>
                 <span className="map-layers-count">{typeCounts[type]}</span>
               </label>
