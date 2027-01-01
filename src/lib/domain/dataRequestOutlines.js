@@ -2,7 +2,7 @@ import { SITE_BATCH_GREENFIELD } from './siteBatches';
 import { namesMatch, slugify } from './slugify';
 import slugOverrides from '../../../DataRequest_Outlines/slug-overrides.json';
 
-const OUTLINE_FILE_PATTERN = /_DataRequest_\d+m_WGS84\.(geojson|json)$/i;
+const OUTLINE_FILE_PATTERN = /_DataRequest_(?:\d+m|merged)_WGS84\.(geojson|json)$/i;
 
 const rawModules = import.meta.glob('../../../DataRequest_Outlines/**/*.{geojson,json}', {
   eager: true,
@@ -29,7 +29,7 @@ function parseFeatureCollection(raw, sourcePath) {
 }
 
 function communityFromFilename(fileName) {
-  return fileName.replace(OUTLINE_FILE_PATTERN, '');
+  return fileName.replace(/_DataRequest_(?:\d+m|merged)_WGS84\.(geojson|json)$/i, '');
 }
 
 function batchFromPath(path) {
@@ -41,6 +41,7 @@ function batchFromPath(path) {
 
 function bufferMFromPath(path, properties) {
   if (properties?.BUFF_DIST != null) return Number(properties.BUFF_DIST);
+  if (/_DataRequest_merged_/i.test(path)) return 300;
   const match = path.match(/DataRequest_(\d+)m_/i);
   return match ? Number(match[1]) : null;
 }
